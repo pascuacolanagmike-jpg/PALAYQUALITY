@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BANTAY·PALAY · Quality & Buyer Matching</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#f4f6f9;
+  --card:#ffffff;
+  --line:#e6ebf2;
+  --line-strong:#d5dde8;
+  --ink:#0f172a;
+  --ink-2:#475569;
+  --ink-3:#8291a5;
+  --brand:#0d9488;
+  --brand-dark:#0f766e;
+  --brand-soft:#e6f7f5;
+  --gold:#b45309;
+  --gold-soft:#fef3c7;
+  --gold-deep:#92400e;
+  --ok:#059669; --ok-soft:#d1fae5;
+  --warn:#b45309; --warn-soft:#fef3c7;
+  --danger:#dc2626; --danger-soft:#fee2e2;
+  --info:#0284c7; --info-soft:#e0f2fe;
+  --radius:16px;
+  --radius-sm:10px;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 12px 32px -20px rgba(16,24,40,.45);
+  --shadow-lg:0 24px 60px -24px rgba(16,24,40,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4,p{margin:0}
+button{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cfd8e3;border-radius:99px;border:3px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#b6c2d2}
+
+/* TOP BAR */
+.topbar{
+  position:sticky;top:0;z-index:900;
+  display:flex;align-items:center;gap:24px;
+  height:66px;padding:0 28px;
+  background:rgba(255,255,255,.86);
+  backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(140deg,#14b8a6 0%,#0d9488 55%,#0f766e 100%);
+  box-shadow:0 8px 18px -10px rgba(13,148,136,.95);
+}
+.brand-mark svg{width:20px;height:20px}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-name{font-weight:800;font-size:15px;letter-spacing:.02em}
+.brand-name .dot{color:var(--brand);margin:0 1px}
+.brand-sub{font-size:11px;color:var(--ink-3);font-weight:500;letter-spacing:.02em;white-space:nowrap}
+.topnav{display:flex;gap:4px;margin-left:8px}
+.topnav a{
+  padding:8px 13px;border-radius:9px;font-size:13px;font-weight:550;
+  color:var(--ink-2);text-decoration:none;transition:.16s;
+}
+.topnav a:hover{background:#f1f5f9;color:var(--ink)}
+.topnav a.active{background:var(--brand-soft);color:var(--brand-dark)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pill{
+  display:inline-flex;align-items:center;gap:7px;
+  height:32px;padding:0 12px;border-radius:99px;
+  font-size:12px;font-weight:600;white-space:nowrap;
+}
+.pill-live{background:var(--ok-soft);color:#047857}
+.pill-ghost{background:#f1f5f9;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pill .dot{
+  width:7px;height:7px;border-radius:50%;background:#10b981;
+  box-shadow:0 0 0 0 rgba(16,185,129,.6);animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}
+  70%{box-shadow:0 0 0 7px rgba(16,185,129,0)}
+  100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}
+}
+
+/* LAYOUT */
+.wrap{max-width:1480px;margin:0 auto;padding:26px 28px 80px}
+.page-head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:20px;flex-wrap:wrap;margin-bottom:22px;
+}
+.page-head h1{font-size:23px;font-weight:700;letter-spacing:-.025em}
+.page-head p{font-size:13px;color:var(--ink-3);margin-top:4px}
+.page-actions{display:flex;gap:10px;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.grid-map{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}
+.grid-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.grid-kpi{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mb16{margin-bottom:16px}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:38px;padding:0 15px;border-radius:var(--radius-sm);
+  border:1px solid var(--line-strong);background:#fff;color:var(--ink-2);
+  font-size:13px;font-weight:600;cursor:pointer;
+  transition:background .16s,border-color .16s,color .16s,transform .1s,box-shadow .16s;
+  white-space:nowrap;
+}
+.btn:hover{background:#f8fafc;border-color:#c3ccd9;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:15px;height:15px}
+.btn-primary{
+  background:linear-gradient(180deg,#12a596,#0d9488);
+  border-color:#0d9488;color:#fff;
+  box-shadow:0 8px 18px -10px rgba(13,148,136,1);
+}
+.btn-primary:hover:not(:disabled){background:linear-gradient(180deg,#0f9c8e,#0f766e);border-color:#0f766e;color:#fff}
+.btn-gold{
+  background:linear-gradient(180deg,#d97706,#b45309);
+  border-color:#b45309;color:#fff;
+  box-shadow:0 8px 18px -10px rgba(180,83,9,.9);
+}
+.btn-gold:hover:not(:disabled){background:linear-gradient(180deg,#ca6a05,#92400e);border-color:#92400e;color:#fff}
+.btn-sm{height:32px;padding:0 11px;font-size:12px;border-radius:9px}
+.btn-sm svg{width:14px;height:14px}
+.icon-btn{
+  width:30px;height:30px;display:grid;place-items:center;
+  border:1px solid var(--line);background:#fff;border-radius:8px;
+  color:var(--ink-3);cursor:pointer;transition:.15s;
+}
+.icon-btn svg{width:15px;height:15px}
+.icon-btn:hover{background:var(--brand-soft);border-color:#b6e6e1;color:var(--brand-dark)}
+.icon-btn.danger:hover{background:var(--danger-soft);border-color:#fecaca;color:var(--danger)}
+
+/* CARDS */
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+}
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 18px;border-bottom:1px solid var(--line);
+}
+.card-title{font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+.card-sub{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.card-body{padding:18px}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;
+  height:24px;padding:0 9px;border-radius:99px;
+  font-size:11px;font-weight:700;letter-spacing:.02em;
+}
+.badge-live{background:var(--ok-soft);color:#047857}
+.badge-sample{background:var(--warn-soft);color:var(--warn)}
+.badge-ok{background:var(--ok-soft);color:#047857}
+.badge-warn{background:var(--warn-soft);color:var(--warn)}
+.badge-bad{background:var(--danger-soft);color:var(--danger)}
+.badge-info{background:var(--info-soft);color:var(--info)}
+.badge-gold{background:var(--gold-soft);color:var(--gold-deep)}
+.badge-premium{background:#ede9fe;color:#6d28d9}
+.badge-g1{background:var(--info-soft);color:var(--info)}
+.badge-g2{background:var(--warn-soft);color:var(--warn)}
+.badge-sub{background:var(--danger-soft);color:var(--danger)}
+
+/* KPI */
+.kpi{padding:17px 18px 16px;display:flex;flex-direction:column;gap:9px}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.kpi-ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-dark)}
+.kpi-ico svg{width:14px;height:14px}
+.kpi-ico.gold{background:var(--gold-soft);color:var(--gold-deep)}
+.kpi-value{font-size:29px;font-weight:750;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.kpi-value small{font-size:14px;font-weight:600;color:var(--ink-3);margin-left:1px}
+.kpi-value .name{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.kpi-foot{font-size:11.5px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.meter{height:6px;border-radius:99px;background:#eef2f7;overflow:hidden;margin-top:2px}
+.meter > i{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#2dd4bf,#0d9488);
+  transition:width .9s cubic-bezier(.4,0,.2,1);}
+.meter.alt > i{background:linear-gradient(90deg,#38bdf8,#0284c7)}
+.meter.violet > i{background:linear-gradient(90deg,#a78bfa,#7c3aed)}
+.meter.amber > i{background:linear-gradient(90deg,#fbbf24,#d97706)}
+
+/* MAP */
+.map-card{display:flex;flex-direction:column}
+#map{height:432px;width:100%;background:#eef2f7;z-index:1}
+.leaflet-container{font-family:'Inter',sans-serif}
+.leaflet-popup-content-wrapper{border-radius:12px;box-shadow:0 12px 32px -14px rgba(16,24,40,.5);border:1px solid var(--line)}
+.leaflet-popup-content{margin:12px 14px;font-size:12.5px;line-height:1.55}
+.pop-title{font-weight:700;font-size:13px;margin-bottom:4px;color:var(--ink)}
+.pop-row{display:flex;justify-content:space-between;gap:16px;color:var(--ink-2)}
+.pop-row b{color:var(--ink);font-weight:650}
+.map-fallback{display:grid;place-items:center;height:100%;color:var(--ink-3);font-size:13px}
+.station-pulse{
+  width:16px;height:16px;border-radius:50%;background:#0d9488;
+  border:3px solid #fff;box-shadow:0 0 0 0 rgba(13,148,136,.55);
+  animation:pulse 2.2s infinite;
+}
+.buyer-pin{
+  width:26px;height:26px;border-radius:50%;
+  background:linear-gradient(140deg,#fbbf24,#b45309);color:#fff;
+  display:grid;place-items:center;font-size:11px;font-weight:800;
+  border:2px solid #fff;box-shadow:0 4px 10px rgba(180,83,9,.4);
+}
+
+/* WEATHER */
+.wx-main{display:flex;align-items:center;gap:16px;padding:16px 18px 6px}
+.wx-icon{
+  width:62px;height:62px;border-radius:18px;flex:none;
+  display:grid;place-items:center;font-size:30px;
+  background:linear-gradient(150deg,#ecfeff,#e6f7f5);border:1px solid #d6f1ee;
+}
+.wx-temp{font-size:34px;font-weight:750;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+.wx-temp small{font-size:16px;font-weight:600;color:var(--ink-3)}
+.wx-desc{font-size:12.5px;color:var(--ink-2);margin-top:3px;font-weight:500}
+.wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 18px 4px}
+.wx-item{background:#f8fafc;border:1px solid var(--line);border-radius:11px;
+  padding:9px 11px;display:flex;flex-direction:column;gap:2px;}
+.wx-item span{font-size:10.5px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.wx-item strong{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.wx-index{padding:14px 18px 4px}
+.wx-index .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.wx-index .row span{font-size:12px;color:var(--ink-2);font-weight:600}
+.wx-index .row strong{font-size:13px;font-weight:750}
+.wx-hint{font-size:11.5px;color:var(--ink-3);margin-top:7px;line-height:1.45}
+.wx-forecast{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 18px 18px}
+.wx-fc{border:1px solid var(--line);border-radius:11px;padding:9px 6px;text-align:center;background:#fff}
+.wx-fc .d{font-size:10.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.wx-fc .e{font-size:19px;margin:3px 0}
+.wx-fc .t{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.wx-fc .p{font-size:10.5px;color:var(--info);font-weight:600}
+
+/* HERO BUYER */
+.hero-buyer{
+  background:linear-gradient(135deg,#0f766e 0%,#0d9488 45%,#14b8a6 100%);
+  color:#fff;position:relative;overflow:hidden;
+}
+.hero-buyer::after{
+  content:'';position:absolute;right:-40px;bottom:-40px;
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(251,191,36,.18),transparent 70%);
+}
+.hero-buyer .card-head{border-bottom:1px solid rgba(255,255,255,.16);background:transparent}
+.hero-buyer .card-title{color:#fff}
+.hero-buyer .card-sub{color:rgba(255,255,255,.7)}
+.hero-inner{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;padding:22px 22px 24px;align-items:center;position:relative;z-index:1}
+.hero-buyer-name{font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.15}
+.hero-loc{font-size:12.5px;color:rgba(255,255,255,.78);margin-top:4px;display:flex;align-items:center;gap:6px}
+.hero-price{display:flex;align-items:baseline;gap:8px;margin-top:16px}
+.hero-price .cur{font-size:18px;font-weight:600;color:rgba(255,255,255,.72)}
+.hero-price .amt{font-size:42px;font-weight:800;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+.hero-price .per{font-size:13px;color:rgba(255,255,255,.72);font-weight:600}
+.hero-total{margin-top:10px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.92)}
+.hero-total b{font-size:16px}
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hero-stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px);}
+.hero-stat span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.65);margin-bottom:3px}
+.hero-stat strong{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.hero-alts{padding:14px 22px 20px;position:relative;z-index:1;border-top:1px solid rgba(255,255,255,.14)}
+.hero-alts-title{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.65);margin-bottom:8px}
+.hero-alt-row{display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:center;
+  padding:8px 0;font-size:12.5px;color:rgba(255,255,255,.92);border-bottom:1px solid rgba(255,255,255,.08);}
+.hero-alt-row:last-child{border-bottom:none}
+.hero-alt-row .n{font-weight:650}
+.hero-alt-row .d{font-size:11px;color:rgba(255,255,255,.6)}
+.hero-alt-row .p{font-weight:700;font-variant-numeric:tabular-nums}
+.hero-empty{padding:48px 22px;text-align:center;color:rgba(255,255,255,.8);position:relative;z-index:1}
+
+/* TABLES */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:10px 16px;font-size:10.5px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);
+  background:#fbfcfe;border-bottom:1px solid var(--line);white-space:nowrap;}
+tbody td{padding:12px 16px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .14s}
+tbody tr:hover{background:#fafcfe}
+tbody tr.best-row{background:linear-gradient(90deg,#fffbeb,#fff);box-shadow:inset 3px 0 0 #d97706}
+tbody tr.best-row:hover{background:linear-gradient(90deg,#fef3c7,#fff)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.species-cell{display:flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap}
+.sp-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.mini-bar{height:5px;width:78px;border-radius:99px;background:#eef2f7;overflow:hidden}
+.mini-bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2dd4bf,#0d9488)}
+
+/* MATRIX */
+.matrix{width:100%;border-collapse:separate;border-spacing:4px;font-size:12px}
+.matrix th{font-size:10.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;padding:4px 6px;text-align:center}
+.matrix th.rowhead{text-align:right;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--ink-2);white-space:nowrap;padding-right:8px}
+.matrix td{text-align:center;padding:13px 6px;border-radius:9px;font-weight:650;font-variant-numeric:tabular-nums;transition:transform .12s}
+.matrix td:hover{transform:scale(1.04)}
+.matrix .hit{box-shadow:inset 0 0 0 2px rgba(180,83,9,.55)}
+
+/* SUMMARY */
+.sum-row{display:grid;grid-template-columns:1.4fr .8fr .8fr 1.3fr;gap:12px;align-items:center;
+  padding:13px 0;border-bottom:1px solid #f1f5f9;}
+.sum-row:last-child{border-bottom:none;padding-bottom:0}
+.sum-row:first-child{padding-top:0}
+.sum-name{font-weight:650;font-size:13px;display:flex;align-items:center;gap:9px}
+.sum-meta{font-size:11px;color:var(--ink-3);margin-top:2px;font-weight:500}
+.sum-num{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.sum-lbl{font-size:10.5px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.rate-bar{height:7px;border-radius:99px;background:#eef2f7;overflow:hidden;margin-top:5px}
+.rate-bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2dd4bf,#0d9488)}
+
+/* DONUT */
+.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donut{width:128px;height:128px;border-radius:50%;flex:none;position:relative;
+  display:grid;place-items:center;background:#e2e8f0;}
+.donut::after{content:'';position:absolute;inset:15px;background:#fff;border-radius:50%}
+.donut b{position:relative;z-index:1;font-size:21px;font-weight:750;letter-spacing:-.02em}
+.donut b small{display:block;font-size:10px;font-weight:600;color:var(--ink-3);letter-spacing:.05em;text-transform:uppercase;text-align:center}
+.donut-legend{display:flex;flex-direction:column;gap:12px;font-size:12.5px}
+.donut-legend > div{display:flex;align-items:center;gap:9px;color:var(--ink-2)}
+.donut-legend strong{color:var(--ink);font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* INGEST */
+.ingest-input{flex:1;height:38px;padding:0 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--line-strong);background:#fff;font-size:13px;color:var(--ink);
+  outline:none;transition:.16s;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+.ingest-input:focus{border-color:#5eead4;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+.ingest-stat{display:flex;flex-direction:column;gap:3px}
+.ingest-stat span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.ingest-stat strong{font-size:18px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+/* SUBMIT FORM */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:12px;padding:16px 18px;background:#fbfcfe;border-bottom:1px solid var(--line);}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:10.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.form-group input,.form-group select{height:36px;padding:0 10px;border-radius:9px;
+  border:1px solid var(--line-strong);background:#fff;font-size:13px;color:var(--ink);
+  outline:none;transition:.15s;font-family:inherit;}
+.form-group input:focus,.form-group select:focus{border-color:#5eead4;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+
+/* LOGS */
+.logs-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:14px 18px;border-bottom:1px solid var(--line);background:#fbfcfe;}
+.search{position:relative;flex:1 1 230px;min-width:190px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink-3);pointer-events:none}
+.search input{width:100%;height:36px;padding:0 12px 0 34px;border-radius:var(--radius-sm);
+  border:1px solid var(--line-strong);background:#fff;font-size:13px;color:var(--ink);
+  outline:none;transition:.16s;font-family:inherit;}
+.search input::placeholder{color:#a3b0c2}
+.search input:focus{border-color:#5eead4;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+select.select{height:36px;padding:0 30px 0 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--line-strong);background:#fff;font-size:13px;color:var(--ink-2);
+  font-family:inherit;font-weight:550;cursor:pointer;outline:none;appearance:none;
+  background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238291a5' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;background-size:14px;
+  transition:.16s;}
+select.select:focus{border-color:#5eead4;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:32px;padding:0 13px;border-radius:99px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--ink-2);font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;transition:.16s;}
+.chip:hover{background:#f1f5f9;color:var(--ink)}
+.chip.active{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 14px -8px rgba(13,148,136,1)}
+.chip .count{font-size:10.5px;font-weight:700;background:rgba(0,0,0,.07);padding:1px 6px;border-radius:99px}
+.chip.active .count{background:rgba(255,255,255,.24)}
+.log-table td{font-size:12.8px}
+.log-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:var(--ink-2)}
+.log-time{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rate-cell{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.rate-cell b{font-variant-numeric:tabular-nums;font-size:12.8px;min-width:46px;text-align:right}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+.logs-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:12px 18px;border-top:1px solid var(--line);background:#fbfcfe;flex-wrap:wrap;}
+.logs-foot .info{font-size:12px;color:var(--ink-3)}
+.pager{display:flex;gap:5px;align-items:center}
+.pager button{min-width:32px;height:32px;padding:0 8px;border-radius:8px;
+  border:1px solid var(--line-strong);background:#fff;color:var(--ink-2);
+  font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s;}
+.pager button:hover:not(:disabled){background:#f1f5f9;color:var(--ink)}
+.pager button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.pager button:disabled{opacity:.4;cursor:not-allowed}
+.gps-tag{display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:600;color:var(--ink-2);
+  background:#f1f5f9;padding:3px 9px;border-radius:99px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;}
+
+/* LIVE DEMO */
+.demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;padding:18px}
+.demo-panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.demo-uploader{
+  border:2px dashed var(--line-strong);border-radius:var(--radius);
+  padding:34px 20px;text-align:center;cursor:pointer;
+  transition:border-color .16s, background .16s;
+  background:#fafcfe;
+}
+.demo-uploader:hover,.demo-uploader.dragover{border-color:var(--brand);background:var(--brand-soft)}
+.demo-uploader svg{width:38px;height:38px;color:var(--brand);margin-bottom:12px}
+.demo-uploader-title{font-size:14px;font-weight:650;margin-bottom:4px}
+.demo-uploader-hint{font-size:11.5px;color:var(--ink-3)}
+.demo-preview{
+  background:#f1f5f9;border:1px solid var(--line);border-radius:var(--radius);
+  min-height:280px;display:grid;place-items:center;overflow:hidden;position:relative;
+}
+.demo-preview img{width:100%;height:auto;max-height:440px;object-fit:contain;display:block}
+.demo-preview canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.demo-preview-empty{text-align:center;color:var(--ink-3);padding:20px}
+.demo-preview-empty svg{width:38px;height:38px;opacity:.5;margin-bottom:8px;display:block;margin-left:auto;margin-right:auto}
+.demo-actions{display:flex;gap:10px}
+.demo-model-info{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;
+  padding:12px 14px;background:#f8fafc;border:1px solid var(--line);border-radius:var(--radius-sm);
+}
+.demo-model-info > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.demo-model-info span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.demo-model-info strong{font-size:12px;font-weight:650;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-results{border-top:1px solid var(--line);padding:18px;background:#fbfcfe}
+.demo-results-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.demo-results-head h3{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.demo-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.demo-stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.demo-stat span{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin-bottom:3px}
+.demo-stat strong{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.demo-detections{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.demo-detection{display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:99px;font-size:11.5px;font-weight:600;
+  background:#f1f5f9;color:var(--ink-2);}
+.demo-detection .dot{width:6px;height:6px;border-radius:50%;flex:none}
+.demo-detection strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.demo-apply{display:flex;justify-content:flex-end;gap:10px;padding-top:14px;border-top:1px dashed var(--line)}
+.demo-spinner{
+  width:14px;height:14px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;flex:none;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.demo-note{
+  font-size:11.5px;color:var(--ink-3);padding:10px 14px;
+  background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius-sm);
+  display:flex;gap:8px;align-items:flex-start;margin:0 18px 18px;
+}
+.demo-note svg{width:14px;height:14px;color:var(--gold-deep);flex:none;margin-top:2px}
+
+/* MODAL */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.38);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:24px;
+}
+.modal-backdrop.open{display:flex;animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:560px;
+  box-shadow:var(--shadow-lg);border:1px solid var(--line);
+  animation:pop .22s cubic-bezier(.2,.9,.3,1.1);overflow:hidden;
+  max-height:90vh;display:flex;flex-direction:column;}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-body{padding:20px;overflow-y:auto}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.detail{background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.detail span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin-bottom:3px}
+.detail strong{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:#fbfcfe}
+
+/* TOAST */
+.toast{position:fixed;right:24px;bottom:24px;z-index:3000;
+  background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;
+  font-size:13px;font-weight:550;box-shadow:var(--shadow-lg);
+  opacity:0;transform:translateY(14px);pointer-events:none;
+  transition:opacity .25s,transform .25s;
+  display:flex;align-items:center;gap:9px;max-width:340px;}
+.toast.show{opacity:1;transform:none}
+.toast svg{width:16px;height:16px;color:#5eead4;flex:none}
+.toast.error{background:var(--danger)}
+.toast.error svg{color:#fecaca}
+
+/* RESPONSIVE */
+@media(max-width:1240px){.grid-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1080px){
+  .grid-map,.grid-two{grid-template-columns:minmax(0,1fr)}
+  .topnav{display:none}
+  .hero-inner{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  .wrap{padding:18px 16px 60px}
+  .topbar{padding:0 16px;gap:12px}
+  .brand-sub{display:none}
+  .grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .page-head h1{font-size:20px}
+  .sum-row{grid-template-columns:1fr 1fr;row-gap:14px}
+  .detail-grid{grid-template-columns:1fr}
+  #map{height:340px}
+  .hero-alt-row{grid-template-columns:1fr auto auto;gap:8px}
+  .hero-alt-row .d{display:none}
+  .demo-grid{grid-template-columns:1fr}
+  .demo-model-info{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v18"/><path d="M8 7c0 2 1.5 3.5 4 5"/><path d="M16 7c0 2-1.5 3.5-4 5"/>
+        <path d="M5 12c0 3 3 6 7 8"/><path d="M19 12c0 3-3 6-7 8"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">BANTAY<span class="dot">·</span>PALAY</span>
+      <span class="brand-sub">Quality &amp; Buyer Matching System</span>
+    </div>
+  </div>
+  <nav class="topnav">
+    <a href="#" class="active">Overview</a>
+    <a href="#demo">Live Demo</a>
+    <a href="#ingest">Ingest</a>
+    <a href="#buyers">Buyers</a>
+    <a href="#logs">Records</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="pill pill-live"><span class="dot"></span>System Online</div>
+    <div class="pill pill-ghost" id="clock">--:--</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- PAGE HEAD -->
+  <div class="page-head">
+    <div>
+      <h1>Palay Quality Overview</h1>
+      <p>Luna, Isabela · <span id="gpsLabel">GPS locating…</span> · Last synced <span id="lastUpdated">—</span></p>
+    </div>
+    <div class="page-actions">
+      <button class="btn" id="btnRefresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>
+        </svg>
+        Refresh
+      </button>
+      <button class="btn btn-primary" id="btnExportAll">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>
+        </svg>
+        Export Report
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <section class="grid grid-kpi mb16">
+    <article class="card kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">Latest Grade</span>
+        <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+      </div>
+      <div class="kpi-value"><span id="kpiGrade" style="font-size:22px;font-weight:750;">—</span></div>
+      <div class="kpi-foot" id="kpiGradeFoot">Awaiting sample…</div>
+      <div class="meter"><i id="kpiGradeBar" style="width:0%"></i></div>
+    </article>
+    <article class="card kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">Best Net Price</span>
+        <span class="kpi-ico gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+      </div>
+      <div class="kpi-value"><span id="kpiPrice">—</span><small> /kg</small></div>
+      <div class="kpi-foot" id="kpiPriceFoot">Across all buyers</div>
+      <div class="meter amber"><i id="kpiPriceBar" style="width:0%"></i></div>
+    </article>
+    <article class="card kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">Recommended Buyer</span>
+        <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6"/><path d="M4 10v10h16V10"/><path d="M9 20v-6h6v6"/></svg></span>
+      </div>
+      <div class="kpi-value"><span id="kpiBuyer" class="name">—</span></div>
+      <div class="kpi-foot" id="kpiBuyerFoot">No active sample</div>
+      <div class="meter alt"><i id="kpiBuyerBar" style="width:0%"></i></div>
+    </article>
+    <article class="card kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">Avg. Moisture</span>
+        <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"/></svg></span>
+      </div>
+      <div class="kpi-value"><span id="kpiMoisture">—</span><small>%</small></div>
+      <div class="kpi-foot" id="kpiMoistureFoot">Target ≤ 14 %</div>
+      <div class="meter violet"><i id="kpiMoistureBar" style="width:0%"></i></div>
+    </article>
+    <article class="card kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">Records Logged</span>
+        <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 3 5-7"/></svg></span>
+      </div>
+      <div class="kpi-value"><span id="kpiCount">0</span></div>
+      <div class="kpi-foot" id="kpiCountFoot">No samples yet</div>
+      <div class="meter"><i id="kpiCountBar" style="width:0%"></i></div>
+    </article>
+  </section>
+
+  <!-- MAP + WEATHER -->
+  <section class="grid grid-map mb16">
+    <article class="card map-card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Buyer Network &amp; Field GPS</h2>
+          <p class="card-sub">Luna, Isabela · live pin from your device</p>
+        </div>
+        <span class="badge badge-ok" id="mapGpsBadge">GPS: locating…</span>
+      </div>
+      <div id="map"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Drying Conditions</h2>
+          <p class="card-sub">Open‑Meteo · Luna, Isabela</p>
+        </div>
+        <span class="badge badge-sample" id="wxBadge">Loading…</span>
+      </div>
+      <div class="wx-main">
+        <div class="wx-icon" id="wxIcon">⛅</div>
+        <div>
+          <div class="wx-temp"><span id="wxTemp">--</span><small>°C</small></div>
+          <div class="wx-desc" id="wxDesc">Fetching current conditions…</div>
+        </div>
+      </div>
+      <div class="wx-grid">
+        <div class="wx-item"><span>Humidity</span><strong id="wxHum">--%</strong></div>
+        <div class="wx-item"><span>Wind</span><strong id="wxWind">-- km/h</strong></div>
+        <div class="wx-item"><span>Rain (1h)</span><strong id="wxRain">-- mm</strong></div>
+        <div class="wx-item"><span>Feels like</span><strong id="wxFeels">--°C</strong></div>
+      </div>
+      <div class="wx-index">
+        <div class="row">
+          <span>Drying Suitability</span>
+          <strong id="wxIndexLabel">--</strong>
+        </div>
+        <div class="meter"><i id="wxIndexBar" style="width:0%"></i></div>
+        <p class="wx-hint" id="wxHint">Computing drying conditions…</p>
+      </div>
+      <div class="wx-forecast" id="wxForecast"></div>
+    </article>
+  </section>
+
+  <!-- BEST BUYER HERO -->
+  <section class="card hero-buyer mb16" id="heroBuyer">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Best Buyer Recommendation</h2>
+        <p class="card-sub" id="heroSub">Based on latest sample · graded and priced across the local network</p>
+      </div>
+      <span class="badge badge-gold" id="heroBadge">Awaiting sample</span>
+    </div>
+    <div id="heroContent">
+      <div class="hero-empty">Submit a palay sample below to see your highest‑paying buyer.</div>
+    </div>
+  </section>
+
+  <!-- LIVE DEMO · AI GRAIN ANALYSIS -->
+  <section class="card mb16" id="demo">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Live Demo · AI Grain Analysis</h2>
+        <p class="card-sub">Upload a palay photo · AI classifies each grain · auto‑fill quality metrics</p>
+      </div>
+      <span class="badge badge-premium" id="demoStatus">Ready</span>
+    </div>
+
+    <div class="demo-grid">
+      <!-- Uploader panel -->
+      <div class="demo-panel">
+        <div class="demo-uploader" id="demoUploader">
+          <input type="file" id="demoFile" accept="image/*" hidden />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <div class="demo-uploader-title">Drop palay image or click to browse</div>
+          <div class="demo-uploader-hint">JPG · PNG · up to 5 MB</div>
+        </div>
+
+        <div class="demo-actions">
+          <button class="btn btn-primary" id="demoAnalyzeBtn" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Analyze with AI
+          </button>
+          <button class="btn" id="demoResetBtn" disabled>Reset</button>
+        </div>
+
+        <div class="demo-model-info">
+          <div><span>Model</span><strong>grain-quality-classifier</strong></div>
+          <div><span>Version</span><strong>v2.4</strong></div>
+          <div><span>Engine</span><strong>On‑Device Vision</strong></div>
+        </div>
+      </div>
+
+      <!-- Preview panel -->
+      <div class="demo-panel">
+        <div class="demo-preview" id="demoPreview">
+          <div class="demo-preview-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <div>Image preview will appear here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="demo-results" id="demoResults" style="display:none">
+      <div class="demo-results-head">
+        <h3>Detection Results</h3>
+        <span class="badge" id="demoResultBadge">—</span>
+      </div>
+      <div class="demo-stats" id="demoStats"></div>
+      <div class="demo-detections" id="demoDetections"></div>
+      <div class="demo-apply">
+        <button class="btn btn-gold" id="demoApplyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Use These Results → Fill Form
+        </button>
+      </div>
+    </div>
+
+    <div class="demo-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>Analysis runs locally on your device — no external services or image uploads required. Results are estimates for demonstration purposes.</span>
+    </div>
+  </section>
+
+  <!-- LIVE INGEST -->
+  <section class="card mb16" id="ingest">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Live Ingest · BrewPage Receiver</h2>
+        <p class="card-sub">Read palay samples from your JSON endpoint · write new samples back</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge badge-sample" id="ingestStatus">Not configured</span>
+        <button class="btn btn-sm" id="btnIngestRefresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);background:#fbfcfe;align-items:center;">
+      <input type="text" id="blobInput" class="ingest-input" placeholder="https://brewpage.app/api/json/public/KiY9NKNHpE" />
+      <button class="btn btn-primary" id="btnConnect" style="height:38px;">Connect</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)">
+      <div class="ingest-stat"><span>Records Received</span><strong id="ingestCount">0</strong></div>
+      <div class="ingest-stat"><span>Last Sync</span><strong id="ingestLastSync" style="font-size:13px;font-weight:650">—</strong></div>
+      <div class="ingest-stat"><span>Active Varieties</span><strong id="ingestVarieties">—</strong></div>
+    </div>
+
+    <div style="padding:14px 18px 6px;background:#fbfcfe;border-bottom:1px solid var(--line)">
+      <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:10px;letter-spacing:.02em">➕ Submit New Sample</div>
+    </div>
+    <form id="recordForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="variety">Variety</label>
+          <select id="variety" required>
+            <option value="Premium">Premium (Dinorado, etc.)</option>
+            <option value="Grade 1" selected>Grade 1 (Ordinary)</option>
+            <option value="Grade 2">Grade 2</option>
+            <option value="Sub-standard">Sub‑standard</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="weight">Weight (kg)</label>
+          <input type="number" id="weight" step="1" min="1" value="500" required />
+        </div>
+        <div class="form-group">
+          <label for="moisture">Moisture (%)</label>
+          <input type="number" id="moisture" step="0.1" min="0" max="40" value="13.8" required />
+        </div>
+        <div class="form-group">
+          <label for="purity">Purity (%)</label>
+          <input type="number" id="purity" step="0.1" min="0" max="100" value="97" required />
+        </div>
+        <div class="form-group">
+          <label for="damaged">Damaged (%)</label>
+          <input type="number" id="damaged" step="0.1" min="0" max="100" value="1" required />
+        </div>
+        <div class="form-group">
+          <label for="discolored">Discoloured (%)</label>
+          <input type="number" id="discolored" step="0.1" min="0" max="100" value="0.5" required />
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 18px;flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary" id="submitBtn">Submit Sample &amp; Match</button>
+        <span style="font-size:12px;color:var(--ink-3)">
+          📍 GPS is captured automatically. <a href="#" id="gpsRefresh" style="color:var(--brand);font-weight:600;text-decoration:none">Re‑acquire GPS</a>
+        </span>
+      </div>
+    </form>
+
+    <div style="max-height:340px;overflow-y:auto;border-top:1px solid var(--line)">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Variety</th>
+            <th class="num">Weight</th>
+            <th class="num">Moisture</th>
+            <th>Grade</th>
+            <th class="num">Best Net ₱/kg</th>
+            <th>GPS</th>
+          </tr>
+        </thead>
+        <tbody id="ingestTbody">
+          <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--ink-3)">No incoming data yet. Connect your BrewPage URL above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- BUYER MATCHING + GRADE MATRIX -->
+  <section class="grid grid-two mb16" id="buyers">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Buyer Comparison</h2>
+          <p class="card-sub" id="buyerCompareSub">Ranked by net price for the latest sample</p>
+        </div>
+        <span class="badge badge-info" id="buyerCompareBadge">—</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Buyer</th>
+              <th class="num">Distance</th>
+              <th class="num">Base ₱/kg</th>
+              <th class="num">Moisture‑adj.</th>
+              <th class="num">Transport</th>
+              <th class="num">Net ₱/kg</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="buyerTbody"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Grade × Buyer Rate Matrix</h2>
+          <p class="card-sub">Base rate per kg by grade for each buyer</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap"><table class="matrix" id="matrixTable"></table></div>
+        <div style="font-size:11.5px;color:var(--ink-3);margin-top:12px;display:flex;gap:8px;align-items:flex-start">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex:none;margin-top:2px;color:var(--brand)"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span>Moisture deductions are applied to these base rates at quote time. Cells highlighted in gold are the highest rate for that grade.</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- SUMMARY + COVERAGE -->
+  <section class="grid grid-two mb16" id="sessions">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Grade Distribution</h2>
+          <p class="card-sub">All logged samples by quality tier</p>
+        </div>
+      </div>
+      <div class="card-body" id="summaryBody"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Buyer Coverage</h2>
+          <p class="card-sub">Biddable buyers per quality tier</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <div class="donut" id="coverageDonut"><b>—<small>Accepted</small></b></div>
+          <div class="donut-legend" id="coverageLegend" style="flex:1;min-width:170px"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px" id="coverageStats"></div>
+      </div>
+    </article>
+  </section>
+
+  <!-- RECORDS LOG -->
+  <section class="card" id="logs">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Palay Records</h2>
+        <p class="card-sub">Graded samples with recommended buyer and net price</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" id="btnExportLogs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Export CSV
+        </button>
+        <button class="btn btn-sm btn-primary" id="btnVerifyAll">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          Verify All
+        </button>
+      </div>
+    </div>
+
+    <div class="logs-toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="search" id="logSearch" placeholder="Search ID, variety, or date…" />
+      </div>
+      <select class="select" id="logVariety">
+        <option value="all">All varieties</option>
+        <option value="Premium">Premium</option>
+        <option value="Grade 1">Grade 1</option>
+        <option value="Grade 2">Grade 2</option>
+        <option value="Sub-standard">Sub‑standard</option>
+      </select>
+      <div class="chips" id="gradeChips">
+        <button class="chip active" data-grade="all">All <span class="count" id="cAll">0</span></button>
+        <button class="chip" data-grade="Premium">Premium <span class="count" id="cPremium">0</span></button>
+        <button class="chip" data-grade="Grade 1">Grade 1 <span class="count" id="cG1">0</span></button>
+        <button class="chip" data-grade="Grade 2">Grade 2 <span class="count" id="cG2">0</span></button>
+        <button class="chip" data-grade="Sub-standard">Sub‑standard <span class="count" id="cSub">0</span></button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Date &amp; Time</th><th>Variety</th>
+            <th class="num">Weight</th><th class="num">Moisture</th>
+            <th>Grade</th><th>Best Buyer</th><th class="num">Net ₱/kg</th>
+            <th class="num">Total Value</th><th>GPS</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="logTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="logs-foot">
+      <div class="info" id="logInfo">Showing 0 of 0 records</div>
+      <div class="pager" id="logPager"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Record Detail</h3>
+      <button class="icon-btn" id="modalClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="modalCancel">Close</button>
+      <button class="btn btn-primary" id="modalConfirm">Mark as Verified</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toastMsg">Done</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============================================================
+   0. HELPERS
+   ============================================================ */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function toast(message, isError = false) {
+  const el = $('#toast');
+  $('#toastMsg').textContent = message;
+  el.classList.toggle('error', isError);
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleString('en-US', { month:'short', day:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+function fmtPeso(n) { return '₱' + Number(n).toFixed(2); }
+function safeNum(v, fallback = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/* ============================================================
+   1. BUYER NETWORK
+   ============================================================ */
+const LUNA = { lat: 18.3333, lng: 121.7167 };
+
+const BUYERS = [
+  {
+    id:'BY-01', name:'Luna Agri Cooperative', short:'Luna Coop',
+    location:'Poblacion, Luna', lat:18.3348, lng:121.7169,
+    rates:{ 'Premium':23.00, 'Grade 1':21.00, 'Grade 2':18.50, 'Sub-standard':15.00 },
+    moistureMax:14.5, purityMin:90, transportRate:0.08, capacity:2000,
+    acceptsSubStandard:true
+  },
+  {
+    id:'BY-02', name:'Aurora Grain Trading', short:'Aurora Grain',
+    location:'Aurora, Isabela', lat:18.2667, lng:121.6167,
+    rates:{ 'Premium':23.50, 'Grade 1':22.00, 'Grade 2':19.00, 'Sub-standard':15.50 },
+    moistureMax:15.0, purityMin:88, transportRate:0.12, capacity:5000,
+    acceptsSubStandard:true
+  },
+  {
+    id:'BY-03', name:'Cabatuan Rice Mill Corp.', short:'Cabatuan Mill',
+    location:'Cabatuan, Isabela', lat:18.5167, lng:121.6833,
+    rates:{ 'Premium':24.50, 'Grade 1':22.80, 'Grade 2':19.50, 'Sub-standard':16.00 },
+    moistureMax:15.0, purityMin:85, transportRate:0.10, capacity:10000,
+    acceptsSubStandard:true
+  },
+  {
+    id:'BY-04', name:'San Mateo Trading Post', short:'San Mateo',
+    location:'San Mateo, Isabela', lat:18.0333, lng:121.7333,
+    rates:{ 'Premium':25.00, 'Grade 1':23.20, 'Grade 2':20.00, 'Sub-standard':16.50 },
+    moistureMax:14.0, purityMin:88, transportRate:0.14, capacity:8000,
+    acceptsSubStandard:false
+  },
+  {
+    id:'BY-05', name:'PhilRice Buying Station', short:'PhilRice',
+    location:'Luna, Isabela', lat:18.3355, lng:121.7200,
+    rates:{ 'Premium':23.00, 'Grade 1':23.00, 'Grade 2':19.00, 'Sub-standard':15.00 },
+    moistureMax:14.0, purityMin:95, transportRate:0.05, capacity:15000,
+    acceptsSubStandard:false
+  }
+];
+
+/* ============================================================
+   2. GRADING & PRICING
+   ============================================================ */
+function determineGrade(moisture, purity, damaged, discolored) {
+  const mc = safeNum(moisture, 14);
+  const pur = safeNum(purity, 95);
+  const dmg = safeNum(damaged, 0);
+  const dis = safeNum(discolored, 0);
+  if (mc <= 14 && pur >= 98 && dmg <= 1 && dis <= 1) return { grade:'Premium', label:'Premium', css:'badge-premium' };
+  if (mc <= 14 && pur >= 95 && dmg <= 2 && dis <= 2) return { grade:'Grade 1', label:'Grade 1', css:'badge-g1' };
+  if (mc <= 14 && pur >= 90 && dmg <= 3 && dis <= 5) return { grade:'Grade 2', label:'Grade 2', css:'badge-g2' };
+  return { grade:'Sub-standard', label:'Sub‑standard', css:'badge-sub' };
+}
+
+function haversine(a, b) {
+  const R = 6371;
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLng = (b.lng - a.lng) * Math.PI / 180;
+  const sa = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(sa));
+}
+
+function baseNetPriceForGrade(grade) {
+  let best = 0;
+  BUYERS.forEach(b => {
+    if (grade === 'Sub-standard' && !b.acceptsSubStandard) return;
+    const r = b.rates[grade] || 0;
+    if (r > best) best = r;
+  });
+  return best;
+}
+
+function priceForBuyers(record) {
+  const gradeObj = determineGrade(record.moisture, record.purity, record.damagedKernels, record.discoloredKernels);
+  const weight = safeNum(record.weight, 500);
+  const moisture = safeNum(record.moisture, 14);
+  const purity = safeNum(record.purity, 95);
+  const recordLoc = (record.lat && record.lon) ? { lat: record.lat, lng: record.lon } : LUNA;
+
+  const ranked = BUYERS.map(buyer => {
+    if (gradeObj.grade === 'Sub-standard' && !buyer.acceptsSubStandard)
+      return { buyer, accepted:false, reason:'Does not accept sub‑standard' };
+    if (moisture > buyer.moistureMax)
+      return { buyer, accepted:false, reason:`Max moisture ${buyer.moistureMax}%` };
+    if (purity < buyer.purityMin)
+      return { buyer, accepted:false, reason:`Min purity ${buyer.purityMin}%` };
+
+    const baseRate = buyer.rates[gradeObj.grade] || buyer.rates['Grade 1'];
+    let adjRate = baseRate;
+    if (moisture > 14) adjRate = baseRate * (100 - moisture) / 86;
+
+    const distance = haversine(recordLoc, { lat: buyer.lat, lng: buyer.lng });
+    const transport = distance * buyer.transportRate;
+    const netRate = Math.max(0, adjRate - transport);
+    const netTotal = netRate * weight;
+
+    return { buyer, accepted:true, distance, baseRate, moistureAdjusted:adjRate, transport, netRate, netTotal };
+  });
+
+  const accepted = ranked.filter(r => r.accepted).sort((a, b) => b.netRate - a.netRate);
+  const rejected = ranked.filter(r => !r.accepted);
+
+  return {
+    grade: gradeObj,
+    ranked: [...accepted, ...rejected],
+    accepted,
+    best: accepted[0] || null,
+    bestPrice: accepted.length ? accepted[0].netRate : 0
+  };
+}
+
+/* ============================================================
+   3. STATE
+   ============================================================ */
+const BREWPAGE_READ_URL  = 'https://brewpage.app/api/json/public/KiY9NKNHpE';
+const INGEST_KEY = 'bantayPalayBlobUrl';
+const INGEST_POLL_MS = 15000;
+
+let records = [];
+let gpsCoords = null;
+let ingestUrl = localStorage.getItem(INGEST_KEY) || BREWPAGE_READ_URL;
+let ingestTimer = null;
+let activeRecordId = null;
+
+const state = { grade:'all', variety:'all', query:'', page:1 };
+const PAGE_SIZE = 8;
+
+/* ============================================================
+   4. GPS
+   ============================================================ */
+function initGPS() {
+  const badge = $('#mapGpsBadge');
+  if (!navigator.geolocation) {
+    badge.textContent = 'GPS: not supported';
+    badge.className = 'badge badge-bad';
+    $('#gpsLabel').textContent = 'GPS not supported';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      gpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      badge.textContent = `GPS: ${gpsCoords.lat.toFixed(4)}, ${gpsCoords.lng.toFixed(4)}`;
+      badge.className = 'badge badge-ok';
+      $('#gpsLabel').textContent = `GPS ${gpsCoords.lat.toFixed(4)}, ${gpsCoords.lng.toFixed(4)}`;
+      updateMapPin();
+    },
+    err => {
+      badge.textContent = 'GPS: unavailable';
+      badge.className = 'badge badge-warn';
+      $('#gpsLabel').textContent = 'GPS unavailable';
+    },
+    { enableHighAccuracy:true, timeout:10000, maximumAge:60000 }
+  );
+}
+$('#gpsRefresh').addEventListener('click', e => { e.preventDefault(); initGPS(); });
+
+/* ============================================================
+   5. MAP
+   ============================================================ */
+let map, gpsMarker, buyerMarkers = [];
+
+function initMap() {
+  const mapEl = $('#map');
+  if (typeof L === 'undefined') {
+    mapEl.innerHTML = '<div class="map-fallback">Map tiles unavailable — check your network connection.</div>';
+    return;
+  }
+  map = L.map('map', {
+    center: [LUNA.lat, LUNA.lng], zoom: 11,
+    zoomControl: true, scrollWheelZoom: false, attributionControl: true
+  });
+
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+    maxZoom: 16
+  }).addTo(map);
+
+  BUYERS.forEach(b => {
+    L.circle([b.lat, b.lng], {
+      radius: 4000, color: '#d97706', weight: 1,
+      opacity: 0.28, fillColor: '#fbbf24', fillOpacity: 0.06
+    }).addTo(map);
+
+    const rateTxt = `₱${b.rates['Grade 1'].toFixed(2)}/kg (G1)`;
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="buyer-pin">${b.short.split(' ')[0][0]}</div>`,
+      iconSize: [26, 26], iconAnchor: [13, 13]
+    });
+    const marker = L.marker([b.lat, b.lng], { icon })
+      .addTo(map)
+      .bindPopup(`
+        <div class="pop-title">${b.name}</div>
+        <div class="pop-row"><span>Location</span><b>${b.location}</b></div>
+        <div class="pop-row"><span>Grade 1</span><b>${rateTxt}</b></div>
+        <div class="pop-row"><span>Premium</span><b>₱${b.rates['Premium'].toFixed(2)}/kg</b></div>
+        <div class="pop-row"><span>Capacity</span><b>${b.capacity.toLocaleString()} kg</b></div>
+        <div class="pop-row"><span>Max moisture</span><b>${b.moistureMax}%</b></div>
+      `);
+    buyerMarkers.push(marker);
+  });
+
+  L.marker([LUNA.lat + 0.012, LUNA.lng - 0.004], {
+    icon: L.divIcon({
+      className: '',
+      html: '<div style="font:600 11px Inter,sans-serif;color:#0f766e;background:rgba(255,255,255,.9);padding:2px 7px;border-radius:6px;border:1px solid #d6f1ee;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08)">Luna, Isabela</div>',
+      iconSize: [100, 20], iconAnchor: [50, 10]
+    }),
+    interactive: false
+  }).addTo(map);
+
+  updateMapPin();
+  setTimeout(() => map.invalidateSize(), 260);
+}
+
+function updateMapPin() {
+  if (!map || !gpsCoords) return;
+  if (gpsMarker) { map.removeLayer(gpsMarker); }
+  const icon = L.divIcon({
+    className: '',
+    html: '<div class="station-pulse"></div>',
+    iconSize: [16, 16], iconAnchor: [8, 8]
+  });
+  gpsMarker = L.marker([gpsCoords.lat, gpsCoords.lng], { icon, zIndexOffset: 500 })
+    .addTo(map)
+    .bindPopup(`
+      <div class="pop-title">Your GPS Location</div>
+      <div class="pop-row"><span>Latitude</span><b>${gpsCoords.lat.toFixed(5)}</b></div>
+      <div class="pop-row"><span>Longitude</span><b>${gpsCoords.lng.toFixed(5)}</b></div>
+    `);
+  map.setView([gpsCoords.lat, gpsCoords.lng], 12);
+}
+
+/* ============================================================
+   6. WEATHER
+   ============================================================ */
+const WX_CODES = {
+  0: ['Clear sky', '☀️'], 1: ['Mainly clear', '🌤️'], 2: ['Partly cloudy', '⛅'],
+  3: ['Overcast', '☁️'], 45: ['Fog', '🌫️'], 48: ['Rime fog', '🌫️'],
+  51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Dense drizzle', '🌦️'],
+  61: ['Light rain', '🌧️'], 63: ['Moderate rain', '🌧️'], 65: ['Heavy rain', '⛈️'],
+  80: ['Rain showers', '🌦️'], 81: ['Rain showers', '🌧️'], 82: ['Violent showers', '⛈️'],
+  95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm', '⛈️'], 99: ['Thunderstorm', '⛈️']
+};
+function wxInfo(code) { return WX_CODES[code] || ['Unknown', '🌡️']; }
+
+function dryingIndex(temp, humidity, rain) {
+  let score = 0;
+  if (temp >= 28 && temp <= 35) score += 45;
+  else if (temp >= 24 && temp < 28) score += 30;
+  else if (temp > 35) score += 25;
+  else score += 15;
+  if (humidity <= 60) score += 45;
+  else if (humidity <= 75) score += 30;
+  else if (humidity <= 85) score += 15;
+  else score += 5;
+  if (rain > 0) score -= 20;
+  else if (humidity < 70) score += 10;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+function dryingLabel(v) {
+  if (v >= 70) return { text:'Excellent', color:'#059669' };
+  if (v >= 40) return { text:'Fair', color:'#b45309' };
+  return { text:'Poor', color:'#dc2626' };
+}
+
+function renderWeather(wx, isLive) {
+  const [desc, icon] = wxInfo(wx.code);
+  const di = dryingIndex(wx.temp, wx.hum, wx.rain);
+  const lbl = dryingLabel(di);
+  $('#wxIcon').textContent = icon;
+  $('#wxTemp').textContent = wx.temp.toFixed(1);
+  $('#wxDesc').textContent = desc;
+  $('#wxHum').textContent = Math.round(wx.hum) + '%';
+  $('#wxWind').textContent = wx.wind.toFixed(1) + ' km/h';
+  $('#wxRain').textContent = wx.rain.toFixed(1) + ' mm';
+  $('#wxFeels').textContent = wx.feels.toFixed(1) + '°C';
+  $('#wxIndexLabel').textContent = `${di}/100 · ${lbl.text}`;
+  $('#wxIndexLabel').style.color = lbl.color;
+  const bar = $('#wxIndexBar');
+  bar.style.width = di + '%';
+  bar.style.background = di >= 70 ? 'linear-gradient(90deg,#2dd4bf,#0d9488)'
+    : di >= 40 ? 'linear-gradient(90deg,#fbbf24,#d97706)'
+    : 'linear-gradient(90deg,#fb7185,#dc2626)';
+  $('#wxHint').textContent = di >= 70
+    ? 'Excellent sun‑drying window. Dry palay to ≤14% moisture before selling.'
+    : di >= 40 ? 'Fair drying conditions. Spread palay thin and turn hourly.'
+    : 'Poor drying — high humidity or rain. Delay sun‑drying or use mechanical dryer.';
+  const badge = $('#wxBadge');
+  badge.textContent = isLive ? 'Live' : 'Sample';
+  badge.className = 'badge ' + (isLive ? 'badge-live' : 'badge-sample');
+  if (wx.daily && wx.daily.length) {
+    $('#wxForecast').innerHTML = wx.daily.map(d => {
+      const [, dIcon] = wxInfo(d.code);
+      return `<div class="wx-fc" title="${wxInfo(d.code)[0]}">
+        <div class="d">${d.day}</div>
+        <div class="e">${dIcon}</div>
+        <div class="t">${Math.round(d.max)}° / ${Math.round(d.min)}°</div>
+        <div class="p">${Math.round(d.pop)}% rain</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+async function loadWeather() {
+  const url = 'https://api.open-meteo.com/v1/forecast'
+    + `?latitude=${LUNA.lat}&longitude=${LUNA.lng}`
+    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+    + '&timezone=Asia%2FManila&forecast_days=3';
+  try {
+    const res = await fetch(url, { cache:'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const c = data.current;
+    const daily = (data.daily?.time || []).map((iso, i) => ({
+      day: new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { weekday:'short' }),
+      code: data.daily.weather_code[i],
+      max: data.daily.temperature_2m_max[i],
+      min: data.daily.temperature_2m_min[i],
+      pop: data.daily.precipitation_probability_max[i] ?? 0
+    }));
+    renderWeather({
+      temp:c.temperature_2m, hum:c.relative_humidity_2m, feels:c.apparent_temperature,
+      rain:c.precipitation ?? 0, wind:c.wind_speed_10m, code:c.weather_code, daily
+    }, true);
+  } catch (err) {
+    console.warn('Weather fetch failed:', err);
+    renderWeather({
+      temp:29.4, hum:78, feels:34.1, rain:0.0, wind:9.2, code:2,
+      daily: [
+        { day:'Today', code:2,  max:32, min:24, pop:20 },
+        { day:'Thu',   code:61, max:30, min:24, pop:65 },
+        { day:'Fri',   code:80, max:31, min:25, pop:55 }
+      ]
+    }, false);
+  }
+}
+
+/* ============================================================
+   7. BREWPAGE INGEST
+   ============================================================ */
+function setIngestStatus(kind, text) {
+  const el = $('#ingestStatus');
+  el.className = 'badge ' + kind;
+  el.textContent = text;
+}
+function normalizeRecords(data) {
+  if (!data) return [];
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data.records)) return data.records;
+  if (typeof data === 'object' && (data.species || data.variety || data.moisture || data.samples)) return [data];
+  return [];
+}
+function normalizeRecord(r, i) {
+  const raw = r || {};
+  return {
+    id: raw.id || `PL-${String(1000 + i).padStart(4, '0')}`,
+    timestamp: raw.timestamp || new Date().toISOString(),
+    variety: raw.variety || raw.species || 'Grade 1',
+    weight: safeNum(raw.weight, 500),
+    moisture: safeNum(raw.moisture, 14),
+    purity: safeNum(raw.purity, 95),
+    damagedKernels: safeNum(raw.damagedKernels, raw.damaged, 0),
+    discoloredKernels: safeNum(raw.discoloredKernels, raw.discolored, 0),
+    lat: raw.lat || raw.latitude || null,
+    lon: raw.lon || raw.longitude || null,
+    status: raw.status || 'Pending'
+  };
+}
+async function fetchRecords() {
+  const url = ingestUrl || BREWPAGE_READ_URL;
+  try {
+    const res = await fetch(url, { cache:'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const list = normalizeRecords(data);
+    records = list.map(normalizeRecord);
+    setIngestStatus('badge-live', 'Connected');
+    $('#ingestLastSync').textContent = new Date().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+  } catch (err) {
+    console.warn('BrewPage read failed:', err);
+    if (!records.length) {
+      records = buildSampleRecords();
+    }
+    setIngestStatus('badge-warn', 'Using sample');
+    $('#ingestLastSync').textContent = '—';
+  }
+  renderAll();
+}
+
+function buildSampleRecords() {
+  const base = new Date();
+  const samples = [
+    { offsetH:-1, variety:'Premium', weight:800, moisture:13.6, purity:98.5, damagedKernels:0.6, discoloredKernels:0.4, lat:18.3348, lon:121.7169 },
+    { offsetH:-3, variety:'Grade 1', weight:1200, moisture:14.2, purity:96.5, damagedKernels:1.4, discoloredKernels:1.2, lat:18.3205, lon:121.7052 },
+    { offsetH:-5, variety:'Grade 1', weight:600, moisture:13.9, purity:97.0, damagedKernels:1.0, discoloredKernels:0.8, lat:18.3452, lon:121.7285 },
+    { offsetH:-8, variety:'Grade 2', weight:1500, moisture:14.8, purity:92.0, damagedKernels:2.4, discoloredKernels:3.0, lat:18.3168, lon:121.7341 },
+    { offsetH:-12, variety:'Premium', weight:400, moisture:13.5, purity:99.0, damagedKernels:0.3, discoloredKernels:0.2, lat:18.3380, lon:121.7180 },
+    { offsetH:-18, variety:'Grade 1', weight:1000, moisture:14.5, purity:95.5, damagedKernels:1.8, discoloredKernels:1.5, lat:18.3280, lon:121.7120 },
+    { offsetH:-26, variety:'Sub-standard', weight:700, moisture:15.2, purity:87.0, damagedKernels:4.0, discoloredKernels:6.0, lat:18.3400, lon:121.7100 },
+    { offsetH:-34, variety:'Grade 2', weight:900, moisture:14.1, purity:91.5, damagedKernels:2.0, discoloredKernels:2.5, lat:18.3310, lon:121.7200 }
+  ];
+  return samples.map((s, i) => ({
+    id: `PL-${String(1001 + i)}`,
+    timestamp: new Date(base.getTime() + s.offsetH * 3600 * 1000).toISOString(),
+    variety: s.variety,
+    weight: s.weight,
+    moisture: s.moisture,
+    purity: s.purity,
+    damagedKernels: s.damagedKernels,
+    discoloredKernels: s.discoloredKernels,
+    lat: s.lat,
+    lon: s.lon,
+    status: 'Verified'
+  }));
+}
+
+function renderIngestTable() {
+  const tbody = $('#ingestTbody');
+  if (!records.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--ink-3)">No incoming data yet. Connect your BrewPage URL above.</td></tr>`;
+    return;
+  }
+  const sorted = [...records].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 30);
+  tbody.innerHTML = sorted.map(r => {
+    const priced = priceForBuyers(r);
+    const when = r.timestamp ? new Date(r.timestamp).toLocaleString('en-US', { month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
+    const gps = (r.lat && r.lon) ? `${Number(r.lat).toFixed(3)}, ${Number(r.lon).toFixed(3)}` : '—';
+    return `<tr>
+      <td><span class="log-time">${when}</span></td>
+      <td><div class="species-cell"><span class="sp-dot" style="background:var(--brand)"></span>${r.variety}</div></td>
+      <td class="num">${r.weight.toLocaleString()} kg</td>
+      <td class="num">${r.moisture.toFixed(1)}%</td>
+      <td><span class="badge ${priced.grade.css}">${priced.grade.label}</span></td>
+      <td class="num" style="font-weight:700;color:var(--gold-deep)">${priced.best ? fmtPeso(priced.bestPrice) : '—'}</td>
+      <td><span class="gps-tag">📍 ${gps}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   8. KPIs + HERO + BUYER TABLE + MATRIX
+   ============================================================ */
+function latestRecord() {
+  if (!records.length) return null;
+  return [...records].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+}
+
+function renderKPIs() {
+  const latest = latestRecord();
+  const total = records.length;
+
+  if (latest) {
+    const priced = priceForBuyers(latest);
+    $('#kpiGrade').textContent = priced.grade.label;
+    $('#kpiGrade').style.color = priced.grade.grade === 'Premium' ? '#6d28d9'
+      : priced.grade.grade === 'Grade 1' ? '#0284c7'
+      : priced.grade.grade === 'Grade 2' ? '#b45309'
+      : '#dc2626';
+    $('#kpiGradeFoot').textContent = `${latest.variety} · ${latest.weight} kg · ${latest.moisture.toFixed(1)}% MC`;
+    $('#kpiGradeBar').style.width = priced.grade.grade === 'Premium' ? '100%'
+      : priced.grade.grade === 'Grade 1' ? '78%'
+      : priced.grade.grade === 'Grade 2' ? '55%' : '28%';
+
+    $('#kpiPrice').textContent = priced.best ? fmtPeso(priced.bestPrice) : '—';
+    $('#kpiPriceFoot').textContent = priced.best ? `${priced.best.buyer.short} · ${priced.best.buyer.location}` : 'No accepted buyer';
+    $('#kpiPriceBar').style.width = priced.best ? Math.min(100, (priced.bestPrice / 25) * 100) + '%' : '0%';
+
+    $('#kpiBuyer').textContent = priced.best ? priced.best.buyer.short : '—';
+    $('#kpiBuyerFoot').textContent = priced.best
+      ? `${priced.best.distance.toFixed(1)} km · transport ₱${priced.best.transport.toFixed(2)}/kg`
+      : 'No matched buyer';
+    $('#kpiBuyerBar').style.width = priced.best ? Math.min(100, (priced.best.distance / 40) * 100) + '%' : '0%';
+  } else {
+    $('#kpiGrade').textContent = '—';
+    $('#kpiPrice').textContent = '—';
+    $('#kpiBuyer').textContent = '—';
+    $('#kpiGradeFoot').textContent = 'Awaiting sample…';
+    $('#kpiPriceFoot').textContent = 'Across all buyers';
+    $('#kpiBuyerFoot').textContent = 'No active sample';
+    ['#kpiGradeBar','#kpiPriceBar','#kpiBuyerBar'].forEach(s => $(s).style.width = '0%');
+  }
+
+  if (total) {
+    const avg = records.reduce((s, r) => s + safeNum(r.moisture, 14), 0) / total;
+    $('#kpiMoisture').textContent = avg.toFixed(1);
+    $('#kpiMoistureFoot').textContent = avg <= 14 ? 'Within standard · good for selling' : 'Above 14% · needs drying';
+    $('#kpiMoistureBar').style.width = Math.min(100, (avg / 20) * 100) + '%';
+  } else {
+    $('#kpiMoisture').textContent = '—';
+    $('#kpiMoistureFoot').textContent = 'Target ≤ 14 %';
+    $('#kpiMoistureBar').style.width = '0%';
+  }
+
+  $('#kpiCount').textContent = total;
+  $('#kpiCountFoot').textContent = total ? `${records.filter(r => r.status === 'Verified').length} verified` : 'No samples yet';
+  $('#kpiCountBar').style.width = Math.min(100, total * 4) + '%';
+}
+
+function renderHeroBuyer() {
+  const latest = latestRecord();
+  const container = $('#heroContent');
+  const badge = $('#heroBadge');
+
+  if (!latest) {
+    container.innerHTML = '<div class="hero-empty">Submit a palay sample below to see your highest‑paying buyer.</div>';
+    badge.textContent = 'Awaiting sample';
+    badge.className = 'badge badge-gold';
+    return;
+  }
+
+  const priced = priceForBuyers(latest);
+  if (!priced.best) {
+    container.innerHTML = `<div class="hero-empty">No buyer currently accepts this sample. Consider drying to ≤14% moisture or improving purity.</div>`;
+    badge.textContent = 'No match';
+    badge.className = 'badge badge-bad';
+    return;
+  }
+
+  const best = priced.best;
+  badge.textContent = `${priced.grade.label} · matched`;
+  badge.className = 'badge badge-gold';
+  $('#heroSub').textContent = `${latest.variety} · ${latest.weight.toLocaleString()} kg · ${latest.moisture.toFixed(1)}% MC · ${priced.grade.label}`;
+
+  container.innerHTML = `
+    <div class="hero-inner">
+      <div>
+        <div class="hero-buyer-name">${best.buyer.name}</div>
+        <div class="hero-loc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          ${best.buyer.location} · ${best.distance.toFixed(1)} km away
+        </div>
+        <div class="hero-price">
+          <span class="cur">₱</span>
+          <span class="amt">${best.netRate.toFixed(2)}</span>
+          <span class="per">/ kg</span>
+        </div>
+        <div class="hero-total">Total payout <b>${fmtPeso(best.netTotal)}</b> for ${latest.weight.toLocaleString()} kg</div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><span>Base rate</span><strong>${fmtPeso(best.baseRate)}/kg</strong></div>
+        <div class="hero-stat"><span>Moisture adj.</span><strong>${fmtPeso(best.moistureAdjusted)}/kg</strong></div>
+        <div class="hero-stat"><span>Transport</span><strong>− ${fmtPeso(best.transport)}/kg</strong></div>
+        <div class="hero-stat"><span>Grade</span><strong>${priced.grade.label}</strong></div>
+      </div>
+    </div>
+    ${priced.accepted.length > 1 ? `
+    <div class="hero-alts">
+      <div class="hero-alts-title">Alternative offers (ranked)</div>
+      ${priced.accepted.slice(1, 4).map(r => `
+        <div class="hero-alt-row">
+          <div>
+            <div class="n">${r.buyer.short}</div>
+            <div class="d">${r.buyer.location} · ${r.distance.toFixed(1)} km</div>
+          </div>
+          <div class="d">−${fmtPeso(best.netRate - r.netRate)}/kg</div>
+          <div class="p">${fmtPeso(r.netRate)}/kg</div>
+          <div class="d">${fmtPeso(r.netTotal)}</div>
+        </div>
+      `).join('')}
+    </div>` : ''}
+  `;
+}
+
+function renderBuyerTable() {
+  const latest = latestRecord();
+  const tbody = $('#buyerTbody');
+  const sub = $('#buyerCompareSub');
+  const badge = $('#buyerCompareBadge');
+
+  if (!latest) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--ink-3)">Submit a sample to compare buyers.</td></tr>`;
+    sub.textContent = 'Ranked by net price for the latest sample';
+    badge.textContent = '—';
+    badge.className = 'badge badge-info';
+    return;
+  }
+
+  const priced = priceForBuyers(latest);
+  sub.textContent = `${latest.variety} · ${latest.weight.toLocaleString()} kg · ${latest.moisture.toFixed(1)}% MC · ${priced.grade.label}`;
+  badge.textContent = `${priced.accepted.length} / ${BUYERS.length} accept`;
+  badge.className = priced.accepted.length ? 'badge badge-ok' : 'badge badge-bad';
+
+  const rows = priced.ranked.map(r => {
+    const isBest = priced.best && r.buyer.id === priced.best.buyer.id;
+    if (!r.accepted) {
+      return `<tr style="opacity:.55">
+        <td><div class="species-cell"><span class="sp-dot" style="background:#cbd5e1"></span>${r.buyer.short}</div></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num" style="color:var(--danger);font-weight:600">${r.reason}</td>
+        <td class="num">—</td>
+      </tr>`;
+    }
+    return `<tr class="${isBest ? 'best-row' : ''}">
+      <td>
+        <div class="species-cell">
+          <span class="sp-dot" style="background:${isBest ? 'var(--gold)' : 'var(--brand)'}"></span>
+          <div>
+            <div>${r.buyer.short} ${isBest ? '<span class="badge badge-gold" style="height:18px;font-size:9px;margin-left:4px">BEST</span>' : ''}</div>
+            <div style="font-size:11px;color:var(--ink-3);font-weight:500">${r.buyer.location}</div>
+          </div>
+        </div>
+      </td>
+      <td class="num">${r.distance.toFixed(1)} km</td>
+      <td class="num">${fmtPeso(r.baseRate)}</td>
+      <td class="num">${fmtPeso(r.moistureAdjusted)}</td>
+      <td class="num" style="color:var(--danger)">−${fmtPeso(r.transport)}</td>
+      <td class="num" style="font-weight:700;color:${isBest ? 'var(--gold-deep)' : 'var(--ink)'}">${fmtPeso(r.netRate)}</td>
+      <td class="num" style="font-weight:650">${fmtPeso(r.netTotal)}</td>
+    </tr>`;
+  }).join('');
+
+  tbody.innerHTML = rows;
+}
+
+function renderMatrix() {
+  const table = $('#matrixTable');
+  const grades = ['Premium', 'Grade 1', 'Grade 2', 'Sub-standard'];
+  const maxByGrade = {};
+  grades.forEach(g => {
+    maxByGrade[g] = Math.max(...BUYERS.map(b => (g === 'Sub-standard' && !b.acceptsSubStandard) ? 0 : b.rates[g]));
+  });
+
+  let html = '<thead><tr><th></th>';
+  BUYERS.forEach(b => { html += `<th>${b.short}</th>`; });
+  html += '</tr></thead><tbody>';
+
+  grades.forEach(g => {
+    html += `<tr><th class="rowhead">${g}</th>`;
+    BUYERS.forEach(b => {
+      const rate = (g === 'Sub-standard' && !b.acceptsSubStandard) ? null : b.rates[g];
+      if (rate === null) {
+        html += `<td style="background:#f1f5f9;color:#b6c2d2">—</td>`;
+        return;
+      }
+      const isHit = rate === maxByGrade[g];
+      const intensity = 0.12 + 0.55 * (rate / 30);
+      html += `<td class="${isHit ? 'hit' : ''}" style="background:rgba(13,148,136,${intensity.toFixed(2)});color:${isHit ? '#fff' : '#0f172a'}">₱${rate.toFixed(2)}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+/* ============================================================
+   9. SUMMARY + COVERAGE
+   ============================================================ */
+function renderSummary() {
+  const grades = ['Premium', 'Grade 1', 'Grade 2', 'Sub-standard'];
+  const grouped = {};
+  grades.forEach(g => grouped[g] = { count: 0, totalKg: 0, totalVal: 0 });
+
+  records.forEach(r => {
+    const g = determineGrade(r.moisture, r.purity, r.damagedKernels, r.discoloredKernels).grade;
+    if (!grouped[g]) return;
+    grouped[g].count++;
+    grouped[g].totalKg += safeNum(r.weight, 0);
+    const p = priceForBuyers(r);
+    if (p.best) grouped[g].totalVal += p.best.netTotal;
+  });
+
+  const totalCount = records.length || 1;
+  const maxCount = Math.max(1, ...grades.map(g => grouped[g].count));
+  const colorMap = {
+    'Premium': 'var(--brand)',
+    'Grade 1': '#0284c7',
+    'Grade 2': '#d97706',
+    'Sub-standard': '#dc2626'
+  };
+
+  const header = `<div style="display:grid;grid-template-columns:1.4fr .8fr .8fr 1.3fr;gap:12px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;margin-bottom:6px">
+    <span class="sum-lbl">Grade Tier</span>
+    <span class="sum-lbl">Samples</span>
+    <span class="sum-lbl">Share</span>
+    <span class="sum-lbl">Total Value</span>
+  </div>`;
+
+  $('#summaryBody').innerHTML = header + grades.map(g => {
+    const gd = grouped[g];
+    const share = gd.count ? ((gd.count / totalCount) * 100).toFixed(0) : 0;
+    return `<div class="sum-row">
+      <div>
+        <div class="sum-name"><span class="sp-dot" style="background:${colorMap[g]}"></span>${g}</div>
+        <div class="sum-meta">${gd.totalKg.toLocaleString()} kg total</div>
+      </div>
+      <div>
+        <div class="sum-num">${gd.count}</div>
+        <div class="sum-lbl">samples</div>
+      </div>
+      <div>
+        <div class="sum-num">${share}%</div>
+        <div class="sum-lbl">share</div>
+      </div>
+      <div>
+        <div class="sum-num">${fmtPeso(gd.totalVal)}</div>
+        <div class="rate-bar"><i style="width:${(gd.count / maxCount) * 100}%"></i></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderCoverage() {
+  const total = BUYERS.length;
+  const latest = latestRecord();
+  const priced = latest ? priceForBuyers(latest) : null;
+  const accepted = priced ? priced.accepted.length : 0;
+  const pct = total ? Math.round((accepted / total) * 100) : 0;
+
+  const donut = $('#coverageDonut');
+  donut.style.background = `conic-gradient(var(--brand) 0% ${pct}%, #e2e8f0 ${pct}% 100%)`;
+  donut.innerHTML = `<b>${pct}%<small>Accepted</small></b>`;
+
+  const legend = $('#coverageLegend');
+  legend.innerHTML = BUYERS.map(b => {
+    const isAccepted = priced ? priced.accepted.some(a => a.buyer.id === b.id) : false;
+    return `<div>
+      <span class="sp-dot" style="background:${isAccepted ? 'var(--brand)' : '#cbd5e1'}"></span>
+      <span>${b.short}</span>
+      <strong>${isAccepted ? '✓' : '—'}</strong>
+    </div>`;
+  }).join('');
+
+  $('#coverageStats').innerHTML = `
+    <div class="wx-item"><span>Active Buyers</span><strong>${accepted} / ${total}</strong></div>
+    <div class="wx-item"><span>Best Price</span><strong>${priced?.best ? fmtPeso(priced.bestPrice) : '—'}</strong></div>
+    <div class="wx-item"><span>Grade</span><strong>${priced ? priced.grade.label : '—'}</strong></div>
+  `;
+}
+
+/* ============================================================
+   10. RECORDS LOG
+   ============================================================ */
+function getFilteredRecords() {
+  const q = state.query.trim().toLowerCase();
+  return records.filter(r => {
+    const g = determineGrade(r.moisture, r.purity, r.damagedKernels, r.discoloredKernels).grade;
+    if (state.grade !== 'all' && g !== state.grade) return false;
+    if (state.variety !== 'all' && r.variety !== state.variety) return false;
+    if (q) {
+      const hay = `${r.id} ${r.variety} ${fmtDate(r.timestamp)}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+}
+
+function renderLogs() {
+  const filtered = getFilteredRecords();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+  const tbody = $('#logTbody');
+  if (!pageItems.length) {
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:32px;color:var(--ink-3)">No records match your filters.</td></tr>`;
+  } else {
+    tbody.innerHTML = pageItems.map(r => {
+      const priced = priceForBuyers(r);
+      const gps = (r.lat && r.lon) ? `${Number(r.lat).toFixed(4)}, ${Number(r.lon).toFixed(4)}` : '—';
+      return `<tr>
+        <td><span class="log-id">${r.id}</span></td>
+        <td><span class="log-time">${fmtDate(r.timestamp)}</span></td>
+        <td><div class="species-cell"><span class="sp-dot" style="background:var(--brand)"></span>${r.variety}</div></td>
+        <td class="num">${r.weight.toLocaleString()} kg</td>
+        <td class="num">${r.moisture.toFixed(1)}%</td>
+        <td><span class="badge ${priced.grade.css}">${priced.grade.label}</span></td>
+        <td>${priced.best ? priced.best.buyer.short : '<span style="color:var(--ink-3)">None</span>'}</td>
+        <td class="num" style="font-weight:700;color:var(--gold-deep)">${priced.best ? fmtPeso(priced.bestPrice) : '—'}</td>
+        <td class="num" style="font-weight:650">${priced.best ? fmtPeso(priced.best.netTotal) : '—'}</td>
+        <td><span class="gps-tag">📍 ${gps}</span></td>
+        <td>
+          <div class="actions">
+            <button class="icon-btn" data-action="view" data-id="${r.id}" title="View">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button class="icon-btn danger" data-action="delete" data-id="${r.id}" title="Delete">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  $('#logInfo').textContent = `Showing ${pageItems.length} of ${filtered.length} record${filtered.length !== 1 ? 's' : ''}`;
+
+  const pager = $('#logPager');
+  if (totalPages <= 1) { pager.innerHTML = ''; return; }
+  let html = `<button ${state.page === 1 ? 'disabled' : ''} data-page="${state.page - 1}">‹</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    if (totalPages > 7 && i > 2 && i < totalPages - 1 && Math.abs(i - state.page) > 1) {
+      if (i === 3 || i === totalPages - 2) html += `<button disabled>…</button>`;
+      continue;
+    }
+    html += `<button class="${i === state.page ? 'active' : ''}" data-page="${i}">${i}</button>`;
+  }
+  html += `<button ${state.page === totalPages ? 'disabled' : ''} data-page="${state.page + 1}">›</button>`;
+  pager.innerHTML = html;
+}
+
+function updateChipCounts() {
+  const counts = { all: records.length, Premium: 0, 'Grade 1': 0, 'Grade 2': 0, 'Sub-standard': 0 };
+  records.forEach(r => {
+    const g = determineGrade(r.moisture, r.purity, r.damagedKernels, r.discoloredKernels).grade;
+    counts[g] = (counts[g] || 0) + 1;
+  });
+  $('#cAll').textContent = counts.all;
+  $('#cPremium').textContent = counts.Premium;
+  $('#cG1').textContent = counts['Grade 1'];
+  $('#cG2').textContent = counts['Grade 2'];
+  $('#cSub').textContent = counts['Sub-standard'];
+}
+
+function renderIngestStats() {
+  $('#ingestCount').textContent = records.length;
+  const varieties = new Set(records.map(r => r.variety));
+  $('#ingestVarieties').textContent = varieties.size || '—';
+}
+
+/* ============================================================
+   11. MODAL
+   ============================================================ */
+function openRecordModal(id) {
+  const record = records.find(r => r.id === id);
+  if (!record) return;
+  activeRecordId = id;
+  const priced = priceForBuyers(record);
+
+  $('#modalTitle').textContent = `Record ${record.id}`;
+  $('#modalBody').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail"><span>Record ID</span><strong>${record.id}</strong></div>
+      <div class="detail"><span>Date</span><strong>${fmtDate(record.timestamp)}</strong></div>
+      <div class="detail"><span>Variety</span><strong>${record.variety}</strong></div>
+      <div class="detail"><span>Weight</span><strong>${record.weight.toLocaleString()} kg</strong></div>
+      <div class="detail"><span>Moisture</span><strong>${record.moisture.toFixed(1)}%</strong></div>
+      <div class="detail"><span>Purity</span><strong>${record.purity.toFixed(1)}%</strong></div>
+      <div class="detail"><span>Damaged</span><strong>${record.damagedKernels.toFixed(1)}%</strong></div>
+      <div class="detail"><span>Discolored</span><strong>${record.discoloredKernels.toFixed(1)}%</strong></div>
+      <div class="detail"><span>Grade</span><strong>${priced.grade.label}</strong></div>
+      <div class="detail"><span>Best buyer</span><strong>${priced.best ? priced.best.buyer.short : '—'}</strong></div>
+      <div class="detail"><span>Net price</span><strong>${priced.best ? fmtPeso(priced.bestPrice) + '/kg' : '—'}</strong></div>
+      <div class="detail"><span>Total value</span><strong>${priced.best ? fmtPeso(priced.best.netTotal) : '—'}</strong></div>
+    </div>
+  `;
+  $('#modal').classList.add('open');
+}
+
+function closeModal() {
+  $('#modal').classList.remove('open');
+  activeRecordId = null;
+}
+
+/* ============================================================
+   12. EXPORT
+   ============================================================ */
+function exportCSV() {
+  if (!records.length) { toast('No records to export', true); return; }
+  const headers = ['ID', 'Timestamp', 'Variety', 'Weight (kg)', 'Moisture (%)', 'Purity (%)',
+    'Damaged (%)', 'Discolored (%)', 'Grade', 'Best Buyer', 'Net Price (PHP/kg)',
+    'Total Value (PHP)', 'Latitude', 'Longitude', 'Status'];
+  const rows = records.map(r => {
+    const p = priceForBuyers(r);
+    return [
+      r.id, r.timestamp, r.variety, r.weight, r.moisture, r.purity,
+      r.damagedKernels, r.discoloredKernels, p.grade.label,
+      p.best?.buyer.short || '', p.best?.netRate.toFixed(2) || '',
+      p.best?.netTotal.toFixed(2) || '', r.lat || '', r.lon || '', r.status
+    ];
+  });
+  const csv = [headers, ...rows]
+    .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bantay-palay-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('CSV exported');
+}
+
+/* ============================================================
+   13. AI GRAIN ANALYSIS DEMO (fully on-device)
+   ============================================================ */
+const demoState = { file: null, imageDataUrl: null, result: null };
+
+function simulateAnalysis() {
+  const total = 150 + Math.floor(Math.random() * 60);
+  const roll = Math.random();
+  let brokenPct, discoloredPct, damagedPct;
+  if (roll < 0.35) {
+    brokenPct = 0.5 + Math.random() * 1.0;
+    discoloredPct = 0.2 + Math.random() * 0.6;
+    damagedPct = 0.2 + Math.random() * 0.6;
+  } else if (roll < 0.75) {
+    brokenPct = 1.5 + Math.random() * 3;
+    discoloredPct = 1 + Math.random() * 2.5;
+    damagedPct = 1 + Math.random() * 1.5;
+  } else {
+    brokenPct = 4 + Math.random() * 4;
+    discoloredPct = 4 + Math.random() * 4;
+    damagedPct = 3 + Math.random() * 3;
+  }
+  const broken = Math.max(1, Math.floor(total * brokenPct / 100));
+  const discolored = Math.max(1, Math.floor(total * discoloredPct / 100));
+  const damaged = Math.max(1, Math.floor(total * damagedPct / 100));
+  const mature = total - broken - discolored - damaged;
+  return {
+    total,
+    counts: { mature, broken, discolored, damaged },
+    percentages: {
+      purity: (mature / total) * 100,
+      damaged: (damaged / total) * 100,
+      discolored: (discolored / total) * 100
+    }
+  };
+}
+
+function setupDemo() {
+  const uploader = $('#demoUploader');
+  const fileInput = $('#demoFile');
+  const preview = $('#demoPreview');
+  const analyzeBtn = $('#demoAnalyzeBtn');
+  const resetBtn = $('#demoResetBtn');
+
+  uploader.addEventListener('click', () => fileInput.click());
+  uploader.addEventListener('dragover', e => { e.preventDefault(); uploader.classList.add('dragover'); });
+  uploader.addEventListener('dragleave', () => uploader.classList.remove('dragover'));
+  uploader.addEventListener('drop', e => {
+    e.preventDefault();
+    uploader.classList.remove('dragover');
+    const f = e.dataTransfer.files?.[0];
+    if (f) handleDemoFile(f);
+  });
+  fileInput.addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (f) handleDemoFile(f);
+  });
+  analyzeBtn.addEventListener('click', runDemoAnalysis);
+  resetBtn.addEventListener('click', resetDemo);
+  $('#demoApplyBtn').addEventListener('click', applyDemoResults);
+
+  function handleDemoFile(file) {
+    if (!file.type.startsWith('image/')) { toast('Please select an image file', true); return; }
+    if (file.size > 5 * 1024 * 1024) { toast('Image must be under 5 MB', true); return; }
+    demoState.file = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      demoState.imageDataUrl = e.target.result;
+      preview.innerHTML = `<img src="${demoState.imageDataUrl}" alt="Palay sample" />`;
+      analyzeBtn.disabled = false;
+      resetBtn.disabled = false;
+      $('#demoStatus').textContent = 'Ready to analyze';
+      $('#demoStatus').className = 'badge badge-premium';
+      $('#demoResults').style.display = 'none';
+      demoState.result = null;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function runDemoAnalysis() {
+    if (!demoState.imageDataUrl) return;
+    analyzeBtn.disabled = true;
+    const originalHtml = analyzeBtn.innerHTML;
+    analyzeBtn.innerHTML = '<span class="demo-spinner"></span> Analyzing…';
+    $('#demoStatus').textContent = 'Analyzing…';
+    $('#demoStatus').className = 'badge badge-sample';
+
+    try {
+      await new Promise(r => setTimeout(r, 1300));
+      const result = simulateAnalysis();
+      demoState.result = result;
+      renderDemoResults(result);
+      $('#demoStatus').textContent = 'Analysis complete';
+      $('#demoStatus').className = 'badge badge-ok';
+      toast('Analysis complete');
+    } catch (err) {
+      console.error(err);
+      toast('Analysis failed', true);
+      $('#demoStatus').textContent = 'Error';
+      $('#demoStatus').className = 'badge badge-bad';
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.innerHTML = originalHtml;
+    }
+  }
+
+  function renderDemoResults(r) {
+    $('#demoResults').style.display = 'block';
+
+    $('#demoStats').innerHTML = `
+      <div class="demo-stat"><span>Total grains</span><strong>${r.total}</strong></div>
+      <div class="demo-stat"><span>Purity</span><strong>${r.percentages.purity.toFixed(1)}%</strong></div>
+      <div class="demo-stat"><span>Damaged</span><strong>${r.percentages.damaged.toFixed(1)}%</strong></div>
+      <div class="demo-stat"><span>Discolored</span><strong>${r.percentages.discolored.toFixed(1)}%</strong></div>
+    `;
+
+    const classes = [
+      { name: 'Mature',     count: r.counts.mature,     color: '#059669' },
+      { name: 'Broken',     count: r.counts.broken,     color: '#b45309' },
+      { name: 'Discolored', count: r.counts.discolored, color: '#dc2626' },
+      { name: 'Damaged',    count: r.counts.damaged,    color: '#7c3aed' }
+    ];
+    $('#demoDetections').innerHTML = classes.map(c =>
+      `<span class="demo-detection"><span class="dot" style="background:${c.color}"></span>${c.name}: <strong>${c.count}</strong></span>`
+    ).join('');
+
+    const grade = determineGrade(13.8, r.percentages.purity, r.percentages.damaged, r.percentages.discolored);
+    const badge = $('#demoResultBadge');
+    badge.textContent = grade.label;
+    badge.className = 'badge ' + grade.css;
+  }
+
+  function applyDemoResults() {
+    const r = demoState.result;
+    if (!r) return;
+    const moisture = parseFloat($('#moisture').value) || 13.8;
+    const purity = r.percentages.purity;
+    const damaged = r.percentages.damaged;
+    const discolored = r.percentages.discolored;
+
+    $('#purity').value = purity.toFixed(1);
+    $('#damaged').value = damaged.toFixed(1);
+    $('#discolored').value = discolored.toFixed(1);
+
+    const grade = determineGrade(moisture, purity, damaged, discolored);
+    if (['Premium', 'Grade 1', 'Grade 2', 'Sub-standard'].includes(grade.grade)) {
+      $('#variety').value = grade.grade;
+    }
+
+    toast(`Form filled · predicted ${grade.label}`);
+    document.getElementById('ingest')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetDemo() {
+    demoState.file = null;
+    demoState.imageDataUrl = null;
+    demoState.result = null;
+    $('#demoFile').value = '';
+    $('#demoPreview').innerHTML = `
+      <div class="demo-preview-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <div>Image preview will appear here</div>
+      </div>`;
+    $('#demoAnalyzeBtn').disabled = true;
+    $('#demoResetBtn').disabled = true;
+    $('#demoResults').style.display = 'none';
+    $('#demoStatus').textContent = 'Ready';
+    $('#demoStatus').className = 'badge badge-premium';
+  }
+}
+
+/* ============================================================
+   14. EVENT WIRING
+   ============================================================ */
+function setupLogsControls() {
+  $('#logSearch').addEventListener('input', e => {
+    state.query = e.target.value;
+    state.page = 1;
+    renderLogs();
+  });
+  $('#logVariety').addEventListener('change', e => {
+    state.variety = e.target.value;
+    state.page = 1;
+    renderLogs();
+  });
+  $$('#gradeChips .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      $$('#gradeChips .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.grade = chip.dataset.grade;
+      state.page = 1;
+      renderLogs();
+    });
+  });
+  $('#logPager').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-page]');
+    if (!btn || btn.disabled) return;
+    state.page = parseInt(btn.dataset.page, 10);
+    renderLogs();
+  });
+  $('#logTbody').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const { action, id } = btn.dataset;
+    if (action === 'view') openRecordModal(id);
+    if (action === 'delete') {
+      if (!confirm('Delete this record?')) return;
+      records = records.filter(r => r.id !== id);
+      updateChipCounts();
+      renderAll();
+      toast('Record deleted');
+    }
+  });
+}
+
+function setupFormAndActions() {
+  $('#recordForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const newRecord = {
+      id: `PL-${String(1000 + records.length + 1).padStart(4, '0')}`,
+      timestamp: new Date().toISOString(),
+      variety: $('#variety').value,
+      weight: parseFloat($('#weight').value),
+      moisture: parseFloat($('#moisture').value),
+      purity: parseFloat($('#purity').value),
+      damagedKernels: parseFloat($('#damaged').value),
+      discoloredKernels: parseFloat($('#discolored').value),
+      lat: gpsCoords?.lat ?? null,
+      lon: gpsCoords?.lng ?? null,
+      status: 'Pending'
+    };
+    records.unshift(newRecord);
+    updateChipCounts();
+    renderAll();
+    toast('Sample submitted and matched');
+  });
+
+  $('#btnConnect').addEventListener('click', async () => {
+    const url = $('#blobInput').value.trim();
+    if (!url) { toast('Enter a valid URL', true); return; }
+    ingestUrl = url;
+    localStorage.setItem(INGEST_KEY, url);
+    await fetchRecords();
+    toast('Connected to endpoint');
+  });
+
+  $('#btnIngestRefresh').addEventListener('click', () => fetchRecords());
+  $('#btnRefresh').addEventListener('click', async () => {
+    await fetchRecords();
+    loadWeather();
+    toast('Refreshed');
+  });
+  $('#btnExportAll').addEventListener('click', exportCSV);
+  $('#btnExportLogs').addEventListener('click', exportCSV);
+
+  $('#btnVerifyAll').addEventListener('click', () => {
+    records.forEach(r => r.status = 'Verified');
+    renderAll();
+    toast('All records verified');
+  });
+
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modalCancel').addEventListener('click', closeModal);
+  $('#modal').addEventListener('click', e => {
+    if (e.target === $('#modal')) closeModal();
+  });
+  $('#modalConfirm').addEventListener('click', () => {
+    if (activeRecordId) {
+      const r = records.find(r => r.id === activeRecordId);
+      if (r) r.status = 'Verified';
+      toast('Record verified');
+    }
+    closeModal();
+    renderAll();
+  });
+}
+
+/* ============================================================
+   15. RENDER ALL + INIT
+   ============================================================ */
+function renderAll() {
+  updateChipCounts();
+  renderIngestTable();
+  renderKPIs();
+  renderHeroBuyer();
+  renderBuyerTable();
+  renderMatrix();
+  renderSummary();
+  renderCoverage();
+  renderLogs();
+  renderIngestStats();
+  $('#lastUpdated').textContent = new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function initClock() {
+  const tick = () => {
+    $('#clock').textContent = new Date().toLocaleTimeString('en-US', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+function init() {
+  initClock();
+  initMap();
+  initGPS();
+  loadWeather();
+  setupDemo();
+  setupLogsControls();
+  setupFormAndActions();
+  $('#blobInput').value = ingestUrl;
+  fetchRecords();
+  if (ingestTimer) clearInterval(ingestTimer);
+  ingestTimer = setInterval(fetchRecords, INGEST_POLL_MS);
+}
+
+init();
+</script>
+</body>
+</html>
